@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h>
 
 /* USER CODE END Includes */
 
@@ -31,6 +32,12 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define POT_RANGE_DEG    270   /* кут потенціометра */
+#define SERVO_RANGE_DEG  180   /* кут серво */
+#define SERVO_MIN_US     500   /* імпульс для 0° */
+#define SERVO_MAX_US     2500  /* імпульс для 180° */
+
+#define POT_OFFSET_DEG   ((POT_RANGE_DEG - SERVO_RANGE_DEG) / 2)
 
 /* USER CODE END PD */
 
@@ -62,6 +69,12 @@ static void MX_USART1_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+int __io_putchar(int ch)
+{
+  HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
+  return ch;
+}
 
 /* USER CODE END 0 */
 
@@ -98,6 +111,7 @@ int main(void)
   MX_TIM3_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
 
   /* USER CODE END 2 */
 
@@ -108,6 +122,23 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+    HAL_ADC_Start(&hadc1);
+    HAL_ADC_PollForConversion(&hadc1, 10);
+    int adc = HAL_ADC_GetValue(&hadc1);
+
+    int pot_deg = adc * POT_RANGE_DEG / 4095;
+
+    int angle = pot_deg - POT_OFFSET_DEG;
+    if (angle < 0) angle = 0;
+    if (angle > SERVO_RANGE_DEG) angle = SERVO_RANGE_DEG;
+
+    int pulse = SERVO_MIN_US + angle * (SERVO_MAX_US - SERVO_MIN_US) / SERVO_RANGE_DEG;
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse);
+
+    printf("angle: %d\r\n", angle);
+
+    HAL_Delay(100);
   }
   /* USER CODE END 3 */
 }
