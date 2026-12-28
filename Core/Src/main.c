@@ -47,6 +47,7 @@ TIM_HandleTypeDef htim3;
 TIM_HandleTypeDef htim4;
 
 /* USER CODE BEGIN PV */
+static volatile uint16_t adc_value = 0;
 
 /* USER CODE END PV */
 
@@ -63,6 +64,11 @@ static void MX_TIM4_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static uint32_t adc_to_ccr(uint16_t adc, const TIM_HandleTypeDef *htim)
+{
+  const uint32_t arr = __HAL_TIM_GET_AUTORELOAD(htim);
+  return ((uint32_t)adc * (arr + 1U)) >> 12;
+}
 
 /* USER CODE END 0 */
 
@@ -100,6 +106,20 @@ int main(void)
   MX_TIM3_Init();
   MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
+  if (HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)&adc_value, 1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  __HAL_DMA_DISABLE_IT(&hdma_adc1, DMA_IT_HT | DMA_IT_TC);
 
   /* USER CODE END 2 */
 
@@ -110,6 +130,10 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    const uint16_t pot = adc_value;
+
+    __HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1, adc_to_ccr(pot, &htim4));
+    __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, adc_to_ccr(pot, &htim3));
   }
   /* USER CODE END 3 */
 }
