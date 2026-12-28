@@ -49,6 +49,8 @@ extern "C" {
 
 /* USER CODE END EM */
 
+void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
+
 /* Exported functions prototypes ---------------------------------------------*/
 void Error_Handler(void);
 
@@ -57,8 +59,12 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define LED_RESULT_Pin GPIO_PIN_6
-#define LED_RESULT_GPIO_Port GPIOB
+#define POT_Pin GPIO_PIN_1
+#define POT_GPIO_Port GPIOA
+#define MOTOR_PWM_Pin GPIO_PIN_6
+#define MOTOR_PWM_GPIO_Port GPIOA
+#define LED_PWM_Pin GPIO_PIN_6
+#define LED_PWM_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
