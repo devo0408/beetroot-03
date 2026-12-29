@@ -21,7 +21,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "player.h"
+#include "melodies.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -31,7 +32,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define LED_BLINK_MS 300U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -46,7 +47,7 @@ TIM_HandleTypeDef htim2;
 TIM_HandleTypeDef htim3;
 
 /* USER CODE BEGIN PV */
-
+static volatile uint32_t s_pending_ticks;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -61,7 +62,13 @@ static void MX_TIM3_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM3)
+  {
+    s_pending_ticks++;
+  }
+}
 /* USER CODE END 0 */
 
 /**
@@ -97,7 +104,11 @@ int main(void)
   MX_TIM2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
+  player_init(&htim2, TIM_CHANNEL_1);
+  player_play(melody_jingle_bells, melody_jingle_bells_len, true);
+  HAL_TIM_Base_Start_IT(&htim3);
 
+  uint32_t led_last = HAL_GetTick();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -107,6 +118,19 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    while (s_pending_ticks > 0U)
+    {
+      __disable_irq();
+      s_pending_ticks--;
+      __enable_irq();
+      player_tick();
+    }
+
+    if ((uint32_t)(HAL_GetTick() - led_last) >= LED_BLINK_MS)
+    {
+      led_last += LED_BLINK_MS;
+      HAL_GPIO_TogglePin(LED_RESULT_GPIO_Port, LED_RESULT_Pin);
+    }
   }
   /* USER CODE END 3 */
 }
